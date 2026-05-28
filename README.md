@@ -2,18 +2,22 @@
 
 A collection of Claude Code slash commands for streamlining dev workflows — built around a Next.js / GitHub / Vercel stack but easy to adapt to any project.
 
+---
+
 ## What are Claude Code slash commands?
 
-Claude Code supports custom slash commands stored as Markdown files. When you type `/command-name args` in the Claude Code prompt, it loads the corresponding `.md` file and executes the instructions inside it with `args` available as `$ARGUMENTS`.
+Claude Code supports custom slash commands stored as Markdown files. When you type `/command-name args` in the Claude Code prompt, it loads the corresponding `.md` file and executes the instructions inside it, with everything after the command name available as `$ARGUMENTS`.
 
-There are two scopes:
+**Two scopes:**
 
 | Scope | Location | Available in |
 |---|---|---|
 | **User-level** | `~/.claude/commands/<name>.md` | Every project on your machine |
 | **Project-level** | `.claude/commands/<name>.md` | That project only |
 
-Commands in this repo are user-level — install them once, use everywhere.
+Commands in this repo are user-level — install once, use everywhere.
+
+> **Note:** Claude Code must be restarted after adding new commands for them to be recognised. Commands added while a session is open won't appear until the next launch.
 
 ---
 
@@ -32,82 +36,79 @@ cp commands/*.md ~/.claude/commands/
 cp commands/ship.md ~/.claude/commands/ship.md
 ```
 
-To update a command after pulling changes:
+Then **restart Claude Code**. After restarting, type `/` in the prompt to see your commands in the autocomplete list.
+
+**To update after pulling changes:**
 
 ```bash
-git pull
-cp commands/*.md ~/.claude/commands/
+git pull && cp commands/*.md ~/.claude/commands/
 ```
 
 ---
 
 ## Commands
 
-### `/ship` — commit → push → PR in one shot
+### `/ship` — commit → push → open PR
 
-Stages your changes, commits with your message, creates a feature branch if you're on `main`, pushes, and opens a pull request — all from a single prompt.
+Stages your changes, commits with your message, creates a feature branch if you're on `main`, pushes, and opens a pull request — all from a single prompt. Stops short of merging so you can review first.
 
 ```
 /ship feat: add dark mode toggle
 ```
 
-**What it does, step by step:**
+**What it does, in order:**
 
 1. Runs `git status` + `git diff --stat` to understand what changed
-2. Checks `git log` to match the repo's commit style
-3. Stages relevant files (skips `.env*`, secrets, build artifacts)
-4. Creates a commit with your message + co-author trailer
-5. If on `main`, creates a feature branch named after the commit slug (e.g. `feat/add-dark-mode-toggle`)
+2. Checks `git log` to match the repo's existing commit style
+3. Stages relevant files — skips `.env*`, secrets, and build artifacts
+4. Commits with your message + co-author trailer
+5. If on `main`, creates a feature branch from the slug (e.g. `feat/add-dark-mode-toggle`) before pushing
 6. Pushes with `-u origin`
-7. Opens a PR with a structured summary and test plan
+7. Opens a PR with a structured summary and test plan checklist
 8. Prints the PR URL
 
-**What it never does:**
+**Hard rules:**
 
-- Merges the PR (review first)
-- Pushes directly to `main`
-- Commits if there are no changes
-- Runs if you don't provide a message
+- Never merges the PR
+- Never pushes directly to `main`
+- Stops immediately if there are no changes to commit
+- Asks for a message if none is provided
 
-**Example output:**
-
-```
-✓ Staged: components/ThemeToggle.tsx, app/layout.tsx
-✓ Committed: feat: add dark mode toggle
-✓ Pushed: feat/add-dark-mode-toggle → origin
-✓ PR created: https://github.com/you/repo/pull/42
-```
+**Prerequisites:** [`gh`](https://cli.github.com) (GitHub CLI) authenticated, `git` configured.
 
 ---
 
 ## Writing your own commands
 
-Create a `.md` file in `commands/`. The filename becomes the slash command name.
+Add a `.md` file to `commands/`. The filename (without `.md`) becomes the slash command name.
 
 ```markdown
 # /my-command
 
-Brief description of what this command does.
+One-line description of what this command does.
 
 **Arguments:** `$ARGUMENTS` — what the user passes after the command name.
 
 ## Steps
 
-1. Do this first
+1. First do this
 2. Then do this
 3. Finally do this
 
 ## Rules
 - Never do X
-- Always do Y
+- Always check Y before Z
+- Stop and say so if $ARGUMENTS is empty
 ```
 
-A few conventions used in this repo:
+**Conventions used in this repo:**
 
-- **Steps are numbered and ordered** — Claude follows them in sequence
-- **Rules section** handles edge cases (no changes, missing args, etc.)
-- **`$ARGUMENTS`** is the raw string the user typed after the command name
-- Keep instructions imperative and specific — Claude treats them literally
+| Convention | Why |
+|---|---|
+| Numbered steps | Claude executes them in strict sequence |
+| `## Rules` section | Handles edge cases — missing args, nothing to commit, etc. |
+| `$ARGUMENTS` | Raw string typed after the command name |
+| Imperative phrasing | Claude treats instructions literally — be specific |
 
 ---
 
@@ -115,20 +116,20 @@ A few conventions used in this repo:
 
 | Command | Description | Status |
 |---|---|---|
-| `/ship` | commit → push → PR | ✅ Done |
-| `/newlab` | scaffold a new KubeForge lab (JSON + verifier + curriculum entry) | 🔜 Planned |
-| `/issue` | create a structured GitHub issue from a short description | 🔜 Planned |
-| `/checklab` | run verifier tests for a single lab ID and print pass/fail | 🔜 Planned |
+| `/ship` | Stage → commit → push → open PR | ✅ Shipped |
+| `/newlab` | Scaffold a new KubeForge lab — JSON, verifier, curriculum entry | 🔜 Planned |
+| `/issue` | Create a structured GitHub issue from a short description | 🔜 Planned |
+| `/checklab` | Run verifier tests for a single lab ID, print pass/fail | 🔜 Planned |
 
 ---
 
-## Stack context
+## Dependencies
 
-Commands in this repo were built for a [Next.js 14](https://nextjs.org) + [Vercel](https://vercel.com) + [GitHub](https://github.com) workflow, but the only hard dependencies are:
-
-- [Claude Code](https://claude.ai/code) (obviously)
-- [GitHub CLI](https://cli.github.com) (`gh`) — required for `/ship`
-- `git` — required for `/ship`
+| Tool | Required by | Install |
+|---|---|---|
+| [Claude Code](https://claude.ai/code) | Everything | — |
+| [GitHub CLI (`gh`)](https://cli.github.com) | `/ship` | `brew install gh` |
+| `git` | `/ship` | Pre-installed on most systems |
 
 ---
 
